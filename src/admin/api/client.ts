@@ -19,7 +19,8 @@ export async function api(
   key?: string,
 ): Promise<any> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const file = body instanceof File ? body : undefined;
+  if (body !== undefined) headers["Content-Type"] = file ? "application/zip" : "application/json";
   if (method !== "GET") {
     headers["X-CSRF-Token"] = csrf;
     if (method === "POST" || key)
@@ -30,7 +31,7 @@ export async function api(
     method,
     headers,
     credentials: "include",
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: file ?? (body === undefined ? undefined : JSON.stringify(body)),
   }).catch(() => {
     throw new ApiError(0, {
       message: "Unable to reach MGTV. Check your connection and try again.",

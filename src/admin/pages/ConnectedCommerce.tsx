@@ -2,6 +2,7 @@ import { commerceSlotRange } from "../utils/commerce-time";
 import CommerceOrdersWorkspace from "../components/CommerceOrdersWorkspace";
 import CommerceProductGrid from "../components/CommerceProductGrid";
 import CommerceProductOverview from "../components/CommerceProductOverview";
+import CommerceAlbumPackageEditor from "../components/CommerceAlbumPackageEditor";
 import ProductGalleryEditor from "../components/ProductGalleryEditor";
 import MediaAttachment from "../components/MediaAttachment";
 import LoadingState from "../components/LoadingState";
@@ -193,6 +194,17 @@ export default function ConnectedCommerce() {
                 key={selected.id + ":" + selected.version}
                 product={selected}
               />
+              {selected.kind === "digital" && (
+                <CommerceAlbumPackageEditor
+                  key={selected.id + ":" + selected.version}
+                  product={selected}
+                  canEdit={!!can("commerce.products.manage")}
+                  onSaved={async () => {
+                    setSelected(await api("/admin/commerce/products/" + selected.id));
+                    await refresh();
+                  }}
+                />
+              )}
               <h3 className="text-lg font-semibold">
                 Gallery & product management
               </h3>
@@ -467,7 +479,7 @@ export default function ConnectedCommerce() {
                 dirty.current = true;
               }}
             />
-            {form.kind === "digital" && (
+            {form.kind === "digital" && !editing?.albumPackage && (
               <MediaAttachment
                 key={`${editing?.id ?? "new"}:digital`}
                 label="Digital download"
