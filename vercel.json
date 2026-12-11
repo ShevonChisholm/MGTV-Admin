@@ -5,7 +5,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://mgtv-api-preview.onrender.com/api/:path*"
+      "destination": "https://mgtv-api-preview-production.up.railway.app/api/:path*"
     },
     {
       "source": "/(.*)",
