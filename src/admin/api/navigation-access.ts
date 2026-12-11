@@ -14,6 +14,7 @@ export const navigationPermissions: Record<string, readonly string[]> = {
   notifications: ["notifications.read"],
   moderation: ["moderation.read"],
   partnerships: ["partnerships.read"],
+  monetization: ["partnerships.read"],
   subscriptions: ["subscriptions.read"],
   events: ["events.read"],
   awards: ["awards.read"],
