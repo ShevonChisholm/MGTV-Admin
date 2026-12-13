@@ -38,6 +38,13 @@ type Draft = OriginFields & {
   eligibleTierIds: string[];
   featureMediaVersionId?: string | null;
   previewMediaVersionId: string | null;
+  previewAvailability?: {
+    regionMode: "worldwide";
+    regionCodes: string[];
+    startsAt: string | null;
+    endsAt: string | null;
+    rightsConfirmed: boolean;
+  } | null;
   renditionVersionIds: string[];
   title: string;
   synopsis: string;
@@ -73,6 +80,7 @@ const empty: Draft = {
 const requirementLabel = (path: string) => {
   if (path === "/primaryMediaVersionId") return "Primary media";
   if (path === "/previewMediaVersionId") return "Free preview";
+  if (path.startsWith("/previewAvailability")) return "Trailer rights";
   if (path === "/artwork/portraitVersionId") return "Portrait artwork";
   if (path === "/artwork/landscapeVersionId") return "Landscape artwork";
   if (path?.startsWith("/renditionVersionIds/"))
@@ -1290,7 +1298,10 @@ export default function ConnectedEditorial({
                                       type="button"
                                       className="btn"
                                       onClick={() =>
-                                        change({ previewMediaVersionId: null })
+                                        change({
+                                          previewMediaVersionId: null,
+                                          ...(entity === "movies" ? { previewAvailability: null } : {}),
+                                        })
                                       }
                                     >
                                       Remove preview
@@ -1459,6 +1470,71 @@ export default function ConnectedEditorial({
                               currently uses the local development region,
                               Jamaica; production geolocation is not connected.
                             </small>
+                            {entity === "movies" && draft.previewMediaVersionId && (
+                              <fieldset className="movie-fields">
+                                <legend>Trailer availability</legend>
+                                <label>
+                                  <input
+                                    type="checkbox"
+                                    checked={!!draft.previewAvailability}
+                                    onChange={(e) => change({
+                                      previewAvailability: e.target.checked ? {
+                                        regionMode: "worldwide",
+                                        regionCodes: [],
+                                        startsAt: null,
+                                        endsAt: null,
+                                        rightsConfirmed: false,
+                                      } : null,
+                                    })}
+                                  />{" "}
+                                  Use a separate trailer window
+                                </label>
+                                {draft.previewAvailability && (
+                                  <>
+                                    <small>
+                                      Publish the reviewed revision to activate these dates.
+                                      An independent window requires worldwide trailer rights.
+                                    </small>
+                                    <label>
+                                      <input
+                                        type="checkbox"
+                                        checked={draft.previewAvailability.rightsConfirmed}
+                                        onChange={(e) => {
+                                          const trailer = draft.previewAvailability;
+                                          if (trailer) change({
+                                            previewAvailability: { ...trailer, rightsConfirmed: e.target.checked },
+                                          });
+                                        }}
+                                      />{" "}
+                                      I confirm worldwide promotional rights for this trailer window.
+                                    </label>
+                                    <div className="grid-2">
+                                      {([
+                                        ["startsAt", "Trailer starts (local time)"],
+                                        ["endsAt", "Trailer ends (local time)"],
+                                      ] as const).map(([key, label]) => (
+                                        <div key={key}>
+                                          {field(label, <input
+                                            className="input"
+                                            type="datetime-local"
+                                            value={localDate(draft.previewAvailability?.[key] ?? null)}
+                                            onChange={(e) => {
+                                              const trailer = draft.previewAvailability;
+                                              if (trailer) change({
+                                                previewAvailability: {
+                                                  ...trailer,
+                                                  [key]: e.target.value ? new Date(e.target.value).toISOString() : null,
+                                                },
+                                              });
+                                            }}
+                                          />)}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </>
+                                )}
+                              </fieldset>
+                            )}
                           </div>
                         </Card>
                       </>
