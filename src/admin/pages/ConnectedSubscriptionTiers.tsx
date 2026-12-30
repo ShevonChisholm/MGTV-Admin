@@ -7,6 +7,23 @@ import MediaIcon from "../components/MediaIcon";
 import LoadingState from "../components/LoadingState";
 import { money } from "../components/partnership-model";
 import "../components/Partnerships.css";
+const jamaicaTime = (value: string) =>
+  new Date(value).toLocaleString("en-GB", {
+    timeZone: "America/Jamaica", dateStyle: "medium", timeStyle: "short",
+  }) + " Jamaica time";
+
+// The date field is a Jamaica wall time, regardless of the staff device's zone.
+const earliestMinute = () =>
+  new Date(Math.ceil((Date.now() + 30 * 86400000) / 60000) * 60000 - 5 * 3600000)
+    .toISOString().slice(0,16);
+const effectiveInstant = (local: string) => new Date(local + ":00-05:00").toISOString();
+const readable = (key: string, value: any) => {
+  if (key === "amountMinor") return money(value);
+  if (key === "maxVideoHeight") return value === 2160 ? "4K" : value + "p";
+  if (key === "earlyEventNotices") return value ? "Early" : "Standard";
+  if (key === "adPolicy") return value === "none" ? "No campaign ads" : value === "reduced" ? "Reduced" : "Standard";
+  return String(value);
+};
 export default function ConnectedSubscriptionTiers() {
   const [session, setSession] = useState<any>(null),
     [tiers, setTiers] = useState<any[]>([]),
@@ -50,7 +67,8 @@ export default function ConnectedSubscriptionTiers() {
     void run(load);
   }, []);
   const policy = (t: any) => ({
-    name: t.name,
+    name: t.name.trim(),
+    amountMinor: t.amountMinor,
     maxProfiles: t.maxProfiles,
     maxVideoHeight: t.maxVideoHeight,
     adPolicy: t.adPolicy,
@@ -65,9 +83,7 @@ export default function ConnectedSubscriptionTiers() {
         <p className="people-eyebrow">MGTV+ · customer viewing plans</p>
         <h2>A clear benefit. In every plan.</h2>
         <p>
-          Compare the current catalog policies. Purchases and checkout attempts
-          preserve their own benefit snapshots; later plan edits apply to future
-          purchases.
+          Schedule price and benefit changes at least 30 days ahead. Customers keep the terms of every month they have already paid for.
         </p>
       </header>
       {error && (
@@ -117,19 +133,16 @@ export default function ConnectedSubscriptionTiers() {
                 render: (t) => (
                   <Identity
                     name={t.name}
-                    detail={t.code + " · catalog v" + t.version}
+                    detail={t.streamLimit + (t.streamLimit === 1 ? " stream" : " streams")}
                     icon="brand"
                   />
                 ),
               },
               {
                 key: "price",
-                label: "Monthly sandbox total",
+                label: "Monthly price",
                 render: (t) =>
-                  money(
-                    billing?.items.find((p: any) => p.code === t.code)
-                      ?.amountMinor,
-                  ),
+                  money(t.amountMinor),
               },
               {
                 key: "profiles",
@@ -169,23 +182,32 @@ export default function ConnectedSubscriptionTiers() {
                   <button
                     className="btn av-link"
                     disabled={
-                      !session?.permissions.includes("subscriptions.manage")
+                      !!t.upcoming || !session?.permissions.includes("subscriptions.manage")
                     }
                     onClick={() =>
                       setEditing({
                         ...policy(t),
                         id: t.id,
+                        price: String(t.amountMinor / 100),
+                        localTime: "",
                         version: t.version,
                         original: policy(t),
                       })
                     }
                   >
-                    Edit benefits
+                    {t.upcoming ? "Scheduled" : "Schedule change"}
                   </button>
                 ),
               },
             ]}
           />
+          {tiers.filter((plan) => plan.upcoming).map((plan) => (
+            <section key={plan.id} className="av-panel" style={{ overflowWrap: "anywhere" }}>
+              <h3><MediaIcon name="calendar" />{plan.name} · Scheduled</h3>
+              <p>{jamaicaTime(plan.upcoming.effectiveAt)}</p>
+              {plan.upcoming.changes.map((line: string) => <p key={line}>{line}</p>)}
+            </section>
+          ))}
           <div className="pt-form-grid">
             <section className="av-panel">
               <h3>
@@ -199,9 +221,7 @@ export default function ConnectedSubscriptionTiers() {
                 media remain enforced.
               </p>
               <p>
-                Profiles are identities, not a promise of the same number of
-                simultaneous streams. A separate concurrent-stream policy must
-                be defined and enforced before it is advertised.
+                Simultaneous full-video streams are shared across devices and profiles. Free includes one stream.
               </p>
             </section>
             <section className="av-panel">
@@ -240,10 +260,7 @@ export default function ConnectedSubscriptionTiers() {
                 Safe package configuration
               </h3>
               <p>
-                Policy edits require subscriptions.manage and the saved catalog
-                version. Existing memberships keep captured benefits. Sandbox
-                prices remain provider-configured; this editor cannot silently
-                change charges or activate membership.
+                A change sends an in-app notice to eligible main profiles and appears on MGTV+. Only one pending change is allowed per plan. The provider must match the new price before checkout can use it.
               </p>
               <p>
                 Artwork services, downloads, ticket discounts and other benefits
@@ -256,7 +273,7 @@ export default function ConnectedSubscriptionTiers() {
       )}
       {editing && (
         <Modal
-          title={"Edit future benefits · " + editing.name}
+          title={"Schedule change · " + editing.original.name}
           side
           width={680}
           onClose={() => {
@@ -273,8 +290,7 @@ export default function ConnectedSubscriptionTiers() {
             >
               <p className="av-callout">
                 <MediaIcon name="lock" />
-                Review future-purchase benefits. Existing paid periods and
-                pending checkouts retain their captured policy.
+                Choose when new purchases and renewals will change. Customers keep their existing paid months and open checkout quotes.
               </p>
               <fieldset className="access-fieldset" disabled={busy}>
                 <label className="pt-field">
@@ -288,6 +304,20 @@ export default function ConnectedSubscriptionTiers() {
                       setEditing({ ...editing, name: e.target.value })
                     }
                   />
+                </label>
+                <label className="pt-field">
+                  Monthly price in JMD
+                  <input className="input" type="number" required min="0.01" max="999999.99" step="0.01"
+                    value={editing.price}
+                    onChange={(e) => setEditing({...editing, price: e.target.value, amountMinor: Math.round(Number(e.target.value)*100)})} />
+                  <small>New checkout quotes require a matching provider price.</small>
+                </label>
+                <label className="pt-field">
+                  Effective date and time in Jamaica
+                  <input className="input" type="datetime-local" required min={earliestMinute()}
+                    value={editing.localTime}
+                    onChange={(e) => setEditing({...editing, localTime: e.target.value})} />
+                  <small>Allow at least 30 full days from confirmation.</small>
                 </label>
                 <label className="pt-field">
                   Maximum profiles
@@ -361,7 +391,7 @@ export default function ConnectedSubscriptionTiers() {
                       JSON.stringify(editing.original)
                   }
                 >
-                  Review future benefits
+                  Review changes
                 </button>
                 <button
                   className="btn"
@@ -374,18 +404,18 @@ export default function ConnectedSubscriptionTiers() {
             </form>
           ) : (
             <div className="av-workspace pt-workspace access-stack">
-              <h3>Review future-purchase benefits</h3>
+              <h3><MediaIcon name="calendar" /> {jamaicaTime(effectiveInstant(editing.localTime))}</h3>
               <p>
-                Catalog v{editing.version} will be checked. Existing paid
-                periods and pending checkouts retain their snapshots.
+                Confirming announces this change immediately. A scheduled change cannot be overwritten. Paid and prepaid months keep their original price and benefits.
               </p>
               <dl className="pt-facts">
-                {Object.entries(policy(editing)).map(([key, value]) => (
+                {Object.entries(policy(editing)).filter(([key, value]) => value !== editing.original[key]).map(([key, value]) => (
                   <div key={key}>
                     <dt>
                       {
                         {
                           name: "Plan name",
+                          amountMinor: "Monthly price",
                           maxProfiles: "Profiles",
                           maxVideoHeight: "Video ceiling",
                           adPolicy: "Ad policy",
@@ -394,14 +424,14 @@ export default function ConnectedSubscriptionTiers() {
                       }
                     </dt>
                     <dd>
-                      {String(editing.original[key])} →{" "}
-                      <strong>{String(value)}</strong>
+                      {readable(key, editing.original[key])} →{" "}
+                      <strong>{readable(key, value)}</strong>
                     </dd>
                   </div>
                 ))}
               </dl>
               <label className="pt-field">
-                Reason for this policy change
+                Internal reason for this change
                 <textarea
                   className="input"
                   maxLength={2000}
@@ -418,18 +448,18 @@ export default function ConnectedSubscriptionTiers() {
                     await api(
                       "/admin/subscription-tiers/" + editing.id,
                       "PATCH",
-                      { ...policy(editing), reason },
+                      { ...policy(editing), reason, effectiveAt: effectiveInstant(editing.localTime) },
                       editing.version,
                     );
                     setEditing(null);
                     setNotice(
-                      "Future catalog benefits saved and audited. Existing purchased benefits remain unchanged.",
+                      "Change scheduled. The notice is now visible in MGTV+ and under Your access for affected accounts.",
                     );
                     await load();
                   })
                 }
               >
-                Confirm future benefits
+                Schedule and notify
               </button>
               <button
                 className="btn"
