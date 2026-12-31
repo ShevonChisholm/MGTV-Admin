@@ -116,7 +116,7 @@ export default function StaffSessionBoundary({
           <span>Staff portal</span>
         </div>
         <aside className="entry-image" aria-label="Behind the scenes">
-          <img alt="" src="/brand/on-set.webp" fetchPriority="high" />
+          <img alt="" src="/brand/on-set.webp?v=fb38ec48" fetchPriority="high" />
           <div className="entry-caption">
             <span>Behind the scenes</span>
             <strong>The Next Generation</strong>

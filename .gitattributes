@@ -147,3 +147,4 @@
 
 # Bundle the approved UI logo directly for frontend hosting.
 /public/brand/mgtv-logo-gold-v1.png -filter -diff -merge -text
+/public/brand/on-set.webp -filter -diff -merge -text
