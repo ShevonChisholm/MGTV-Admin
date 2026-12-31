@@ -1,8 +1,13 @@
-import BrandLogo from "../components/BrandLogo";
+import {
+  SignField,
+  Glyph,
+  Resend,
+  SixDigits,
+} from "../components/SignInFields";
 import LoadingState, { ErrorState } from "../components/LoadingState";
 import { useStaffSessionVerified } from "../api/staff-session-context";
 import React, { useEffect, useRef, useState } from "react";
-import { api } from "../api/client";
+import { api, ApiError } from "../api/client";
 type Action =
   "sign-in" | "accept-invite" | "forgot-password" | "reset-password";
 export default function StaffAuth({
@@ -14,7 +19,6 @@ export default function StaffAuth({
 }) {
   const verified = useStaffSessionVerified();
   const [email, setEmail] = useState(""),
-    [showPassword, setShowPassword] = useState(false),
     [confirm, setConfirm] = useState(""),
     [password, setPassword] = useState(""),
     [code, setCode] = useState(""),
@@ -37,7 +41,7 @@ export default function StaffAuth({
       );
   }, []);
   useEffect(() => {
-    heading.current?.focus();
+    if (!challenge) heading.current?.focus();
   }, [challenge, recovery]);
   useEffect(() => {
     if (error) errorRef.current?.focus();
@@ -47,6 +51,7 @@ export default function StaffAuth({
     if (busy) return;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       if (
         (action === "accept-invite" || action === "reset-password") &&
@@ -84,26 +89,50 @@ export default function StaffAuth({
         setConfirm("");
       }
     } catch (e) {
+      if (challenge) setCode("");
       setError(e instanceof Error ? e.message : "Authentication failed.");
       setTimeout(() => errorRef.current?.focus(), 0);
     } finally {
       setBusy(false);
     }
   }
-  const field = (label: string, node: React.ReactNode) => (
-    <label style={{ display: "grid", gap: 6 }}>
-      {label}
-      {node}
-    </label>
-  );
+  const emailCode = challenge?.delivery === "email";
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  function resetStep() {
+    setChallenge(null);
+    setCode("");
+    setError("");
+    setNotice("");
+    setRecoveryMode(false);
+  }
+  async function resend() {
+    if (busy || !emailCode) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const next = await api("/admin/auth/code/resend", "POST", {
+        challengeToken: challenge.challengeToken,
+      });
+      setCode("");
+      setChallenge(next);
+      setNotice("A new code is on its way.");
+    } catch (e) {
+      if (e instanceof ApiError && e.payload?.code === "CODE_EXPIRED")
+        resetStep();
+      setError(e instanceof Error ? e.message : "Try again shortly.");
+    } finally {
+      setBusy(false);
+    }
+  }
   if (verified && action === "sign-in")
     return (
-      <section className="staff-auth">
+      <section className="entry-state">
         <LoadingState label="Loading your workspace…" variant="form" />
-        {error && <ErrorState message={error} />}{" "}
+        {error && <ErrorState message={error} />}
         {onAuthenticated && (
           <button
-            className="btn"
+            className="entry-primary"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
@@ -111,11 +140,7 @@ export default function StaffAuth({
               try {
                 await onAuthenticated();
               } catch (e) {
-                setError(
-                  e instanceof Error
-                    ? e.message
-                    : "The workspace could not be loaded.",
-                );
+                setError(e instanceof Error ? e.message : "Try again.");
               } finally {
                 setBusy(false);
               }
@@ -126,259 +151,253 @@ export default function StaffAuth({
         )}
       </section>
     );
+  const start = action === "sign-in";
+  const forgot = action === "forgot-password";
+  const create = action === "accept-invite" || action === "reset-password";
+  const title = recovery.length
+    ? "Save your recovery codes"
+    : challenge
+      ? emailCode
+        ? "Check your email"
+        : recoveryMode
+          ? "Use a recovery code"
+          : challenge.enrollmentSecret
+            ? "Set up your authenticator"
+            : "Enter your code"
+      : start
+        ? "Staff sign-in"
+        : forgot
+          ? "Reset your password"
+          : action === "accept-invite"
+            ? "Join your team"
+            : "Choose a new password";
   return (
-    <section className="staff-auth">
-      <div className="staff-brand">
-        <BrandLogo width={128} /><span>THE PEOPLE BEHIND THE STORIES</span>
-      </div>
-      {action === "sign-in" && (
-        <ol className="staff-steps" aria-label="Staff sign-in progress">
-          <li
-            aria-current={!challenge && !recovery.length ? "step" : undefined}
-          >
-            01 · Account
-          </li>
-          <li aria-current={challenge ? "step" : undefined}>
-            02 · Authenticator
-          </li>
-          <li aria-current={recovery.length ? "step" : undefined}>
-            03 · Secure access
-          </li>
-        </ol>
-      )}
-      <h1 tabIndex={-1} ref={heading}>
-        {recovery.length
-          ? "Save your recovery codes"
-          : challenge
-            ? challenge.enrollmentSecret
-              ? "Set up staff two-factor authentication"
-              : "Verify your staff sign-in"
-            : action === "sign-in"
-              ? "Staff sign-in"
-              : action === "accept-invite"
-                ? "Accept your staff invitation"
-                : action === "forgot-password"
-                  ? "Recover staff access"
-                  : "Reset your staff password"}
-      </h1>
-      <p style={{ margin: "12px 0", color: "var(--text-secondary)" }}>
-        Staff access is separate from customer accounts. An authenticator code
-        is required before entering the portal.
-      </p>
-      {error && (
-        <div
-          role="alert"
-          tabIndex={-1}
-          ref={errorRef}
-          style={{
-            margin: "16px 0",
-            padding: 14,
-            border: "1px solid var(--red)",
-            borderRadius: 10,
-            color: "var(--red)",
-          }}
+    <section className="entry-form" aria-labelledby="staff-title">
+      {challenge && (
+        <button
+          type="button"
+          className="entry-back"
+          disabled={busy}
+          onClick={resetStep}
         >
+          <Glyph name="back" />
+          Back to sign-in
+        </button>
+      )}
+      <h1 ref={heading} tabIndex={-1} id="staff-title">
+        {title}
+      </h1>
+      {recovery.length ? (
+        <p>
+          Keep these one-time codes somewhere private. You won’t see them again.
+        </p>
+      ) : challenge ? (
+        emailCode ? (
+          <p>
+            Enter the six-digit code we sent to <strong>{email.trim()}</strong>.
+          </p>
+        ) : (
+          <p>
+            {recoveryMode
+              ? "Enter one of your unused recovery codes."
+              : challenge.enrollmentSecret
+                ? "Add this key to your authenticator, then enter the six-digit code."
+                : "Enter the six digits from your authenticator app."}
+          </p>
+        )
+      ) : (
+        !notice && (
+          <p>
+            {start
+              ? "Use your staff account to access the workspace."
+              : forgot
+                ? "Enter your staff email to request a reset link."
+                : "Choose a password with 15 to 128 characters."}
+          </p>
+        )
+      )}
+      {error && (
+        <div className="entry-alert" role="alert" tabIndex={-1} ref={errorRef}>
           {error}
         </div>
       )}
-      {!token &&
-        (action === "accept-invite" || action === "reset-password") && (
-          <p
-            role="alert"
-            style={{
-              padding: 14,
-              border: "1px solid var(--yellow)",
-              borderRadius: 10,
-            }}
-          >
-            Open the complete link from your staff email to continue.
-          </p>
-        )}
-      {notice && (
-        <p role="status" style={{ margin: "12px 0" }}>
-          {notice}
-        </p>
-      )}
-      {recovery.length ? (
-        <>
-          <p>
-            Store these codes somewhere private. Each works once if you lose
-            your authenticator. They will not be shown again.
-          </p>
-          <pre
-            style={{
-              whiteSpace: "pre-wrap",
-              padding: 16,
-              border: "1px solid var(--border)",
-              margin: "16px 0",
-            }}
-          >
-            {recovery.join("\n")}
-          </pre>
+      {notice && <p role="status">{notice}</p>}
+      {create && !token ? (
+        <p role="alert">Open the complete link from your staff email.</p>
+      ) : recovery.length ? (
+        <div>
+          <pre>{recovery.join("\n")}</pre>
           <button
-            className="btn btn-primary"
+            className="entry-primary"
             disabled={busy}
-            onClick={() => {
+            onClick={async () => {
               setBusy(true);
-              void onAuthenticated?.()
-                .catch((e) => setError(e.message))
-                .finally(() => {
-                  setRecovery([]);
-                  setBusy(false);
-                });
-            }}
-          >
-            I have saved my recovery codes
-          </button>
-        </>
-      ) : (
-        <form
-          onSubmit={(e) => void submit(e)}
-          style={{ display: "grid", gap: 16, marginTop: 18 }}
-        >
-          <fieldset
-            disabled={busy}
-            style={{
-              display: "grid",
-              gap: 16,
-              border: 0,
-              padding: 0,
-              minWidth: 0,
-            }}
-          >
-            {!challenge &&
-              (action === "sign-in" || action === "forgot-password") &&
-              field(
-                "Staff email",
-                <input
-                  className="input"
-                  type="email"
-                  autoComplete="username"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />,
-              )}
-            {!challenge &&
-              action !== "forgot-password" &&
-              field(
-                action === "sign-in"
-                  ? "Password"
-                  : "New password (15–128 characters)",
-                <input
-                  className="input"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete={
-                    action === "sign-in" ? "current-password" : "new-password"
-                  }
-                  required
-                  minLength={action === "sign-in" ? 12 : 15}
-                  maxLength={128}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />,
-              )}
-            {!challenge && action !== "forgot-password" && (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                aria-pressed={showPassword}
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? "Hide password" : "Show password"}
-              </button>
-            )}
-            {!challenge &&
-              (action === "accept-invite" || action === "reset-password") &&
-              field(
-                "Confirm new password",
-                <input
-                  className="input"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  minLength={15}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                />,
-              )}
-            {challenge?.enrollmentSecret && (
-              <div>
-                <p>
-                  Add this setup key to your authenticator app, then enter its
-                  six-digit code.
-                </p>
-                <code
-                  style={{
-                    display: "block",
-                    padding: 12,
-                    marginTop: 8,
-                    wordBreak: "break-all",
-                    border: "1px solid var(--border)",
-                  }}
-                >
-                  {challenge.enrollmentSecret}
-                </code>
-              </div>
-            )}
-            {challenge &&
-              field(
-                challenge.enrollmentSecret
-                  ? "Authenticator code"
-                  : "Authenticator or recovery code",
-                <input
-                  className="input"
-                  autoComplete="one-time-code"
-                  required
-                  maxLength={64}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                />,
-              )}
-            <button
-              className="btn btn-primary"
-              disabled={
-                busy ||
-                (action !== "sign-in" && action !== "forgot-password" && !token)
+              try {
+                await onAuthenticated?.();
+                setRecovery([]);
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "Try again.");
+              } finally {
+                setBusy(false);
               }
-            >
-              {busy
-                ? "Checking…"
-                : challenge
-                  ? "Verify code"
-                  : action === "sign-in"
-                    ? "Continue"
-                    : action === "forgot-password"
-                      ? "Request recovery instructions"
-                      : "Save password"}
-            </button>
-            {challenge && (
+            }}
+          >
+            I’ve saved my codes
+          </button>
+        </div>
+      ) : (
+        (!notice || challenge) && (
+          <form onSubmit={submit}>
+            <fieldset disabled={busy}>
+              {!challenge && (
+                <>
+                  {(start || forgot) && (
+                    <SignField
+                      id="staff-email"
+                      label="Staff email"
+                      type="email"
+                      required
+                      maxLength={254}
+                      placeholder="you@company.com"
+                      autoComplete="username"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  )}
+                  {!forgot && (
+                    <SignField
+                      id="staff-password"
+                      label={start ? "Password" : "New password"}
+                      assist={
+                        start && (
+                          <a
+                            className="entry-link"
+                            href="/admin/auth/forgot-password"
+                          >
+                            Forgot password?
+                          </a>
+                        )
+                      }
+                      type="password"
+                      required
+                      autoComplete={start ? "current-password" : "new-password"}
+                      placeholder={
+                        start ? "Enter your password" : "15 to 128 characters"
+                      }
+                      minLength={start ? 12 : 15}
+                      maxLength={start ? 256 : 128}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  )}
+                  {create && (
+                    <SignField
+                      id="staff-confirm"
+                      label="Confirm password"
+                      type="password"
+                      required
+                      autoComplete="new-password"
+                      minLength={15}
+                      maxLength={128}
+                      value={confirm}
+                      onChange={(e) => setConfirm(e.target.value)}
+                    />
+                  )}
+                </>
+              )}
+              {challenge && (
+                <>
+                  {challenge.enrollmentSecret && (
+                    <code>{challenge.enrollmentSecret}</code>
+                  )}
+                  {recoveryMode ? (
+                    <SignField
+                      id="staff-recovery"
+                      type="password"
+                      label="Recovery code"
+                      autoComplete="off"
+                      required
+                      minLength={6}
+                      maxLength={64}
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                    />
+                  ) : (
+                    <SixDigits
+                      key={challenge.challengeToken}
+                      label={
+                        emailCode
+                          ? "Six-digit email code"
+                          : "Six-digit authenticator code"
+                      }
+                      value={code}
+                      change={(v) => {
+                        setCode(v);
+                        setError("");
+                        setNotice("");
+                      }}
+                      invalid={!!error}
+                    />
+                  )}
+                  {emailCode && (
+                    <p className="entry-expiry">
+                      Your code expires in 5 minutes.
+                    </p>
+                  )}
+                </>
+              )}
               <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  setChallenge(null);
-                  setCode("");
-                  setError("");
-                }}
+                className="entry-primary"
+                disabled={
+                  busy || !!(challenge && !recoveryMode && code.length !== 6)
+                }
               >
-                Start sign-in again
+                {busy
+                  ? "Please wait…"
+                  : challenge
+                    ? "Verify and sign in"
+                    : start
+                      ? "Continue"
+                      : forgot
+                        ? "Send reset link"
+                        : "Save password"}
+                {!busy && <Glyph name="next" />}
               </button>
-            )}
-          </fieldset>
-        </form>
+              {challenge &&
+                (emailCode ? (
+                  <Resend
+                    key={challenge.challengeToken}
+                    challenge={challenge}
+                    send={resend}
+                  />
+                ) : (
+                  !challenge.enrollmentSecret && (
+                    <button
+                      type="button"
+                      className="entry-link"
+                      onClick={() => {
+                        setRecoveryMode(!recoveryMode);
+                        setCode("");
+                        setError("");
+                      }}
+                    >
+                      {recoveryMode
+                        ? "Use authenticator instead"
+                        : "Use a recovery code"}
+                    </button>
+                  )
+                ))}
+            </fieldset>
+          </form>
+        )
       )}
-      <div
-        style={{ display: "flex", flexWrap: "wrap", gap: 16, marginTop: 20 }}
-      >
-        <a href="/admin/auth/sign-in">Staff sign-in</a>
-        <a href="/admin/auth/forgot-password">Forgot password?</a>
-      </div>
-      <small style={{ display: "block", marginTop: 16 }}>
-        Staff sign-in requires an authenticator or a recovery code. Contact your
-        administrator if you lose access to both.
-      </small>
+      {!start && (
+        <div className="entry-after">
+          <a className="entry-link" href="/admin/auth/sign-in">
+            Back to sign-in
+          </a>
+        </div>
+      )}
     </section>
   );
 }

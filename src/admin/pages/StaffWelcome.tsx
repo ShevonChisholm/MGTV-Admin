@@ -125,7 +125,7 @@ export default function StaffWelcome({
           <>
             <div className="welcome-checks">
               <span>{data.passwordReady ? "✓" : "○"} Password set</span>
-              <span>{data.mfaReady ? "✓" : "○"} Authenticator verified</span>
+              <span>{data.mfaReady ? "✓" : "○"} Sign-in verified</span>
               <span>
                 {data.managerReviewed
                   ? "✓ Access reviewed"

@@ -11,6 +11,7 @@ import { Link, useDirtyGuard, useRouter } from "../router";
 import ConnectedProfiles from "./ConnectedProfiles";
 
 type Session = {
+  emailCodeSignIn?: boolean;
   principal: { id: string; displayName: string };
   permissions: string[];
 };
@@ -892,6 +893,7 @@ export default function ConnectedUsers({
                         {record?.kind === "staff" &&
                           record.status === "active" &&
                           record.id !== session.principal.id &&
+                          !session.emailCodeSignIn &&
                           can("staff.manage") && (
                             <details className="pv-disclosure">
                               <summary>

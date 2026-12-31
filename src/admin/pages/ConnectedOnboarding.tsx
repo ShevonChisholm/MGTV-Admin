@@ -108,10 +108,10 @@ export default function ConnectedOnboarding() {
           hint: "The colleague sets their own password through secure account setup.",
         },
         {
-          label: "Authenticator",
+          label: "Sign-in verification",
           done: record.mfaReady,
           icon: "lock",
-          hint: "Staff enroll their authenticator before entering the workspace.",
+          hint: "Staff complete verification before entering the workspace.",
         },
         {
           label: "Security guidance",

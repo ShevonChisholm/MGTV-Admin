@@ -19,6 +19,7 @@ import {
   STAFF_ONBOARDING_REQUIRED,
 } from "../api/client";
 import { useRouter } from "../router";
+import "./sign-in.css";
 import StaffAuth from "../pages/StaffAuth";
 const actions = [
   "sign-in",
@@ -109,64 +110,71 @@ export default function StaffSessionBoundary({
     return <StaffWelcome onCompleted={refresh} />;
   if (action || state !== "ready")
     return (
-      <main
-        className="staff-auth-layout"
-        aria-label="MGTV staff authentication"
-      >
-        {action || state === "signed-out" ? (
-          <StaffAuth
-            key={action ?? "sign-in"}
-            action={action ?? "sign-in"}
-            onAuthenticated={async () => {
-              const session = await refresh();
-              if (action && session)
-                navigate(
-                  session.onboardingRequired
-                    ? "/admin/welcome"
-                    : (firstWorkspace(session.permissions ?? []) ??
-                        "/admin/dashboard"),
-                  { replace: true },
-                );
-            }}
-          />
-        ) : (
-          <section
-            className="staff-auth staff-session-state"
-            aria-busy={state === "checking"}
-          >
-            <div className="staff-brand">
-              <BrandLogo width={128} />
-              <span>THE PEOPLE BEHIND THE STORIES</span>
-            </div>
-            <h1>
-              {state === "checking"
-                ? "Checking your staff session"
-                : "We couldn’t verify your session"}
-            </h1>
-            <p role={state === "checking" ? "status" : "alert"}>
-              {state === "checking"
-                ? "Your workspace will open after secure access is confirmed."
-                : "Check your connection and try again. Your workspace stays closed until access is verified."}
-            </p>
-            {state === "checking" ? (
-              <div aria-hidden="true" className="staff-session-skeleton">
-                <span />
-                <span />
-                <span />
-              </div>
-            ) : (
-              <button
-                className="btn btn-primary"
-                onClick={() => {
-                  setState("checking");
-                  void refresh();
-                }}
-              >
-                Try again
-              </button>
-            )}
-          </section>
-        )}
+      <main className="entry-shell" aria-label="MGTV staff authentication">
+        <div className="entry-mark">
+          <BrandLogo width={98} />
+          <span>Staff portal</span>
+        </div>
+        <aside className="entry-image" aria-label="Behind the scenes">
+          <img alt="" src="/brand/on-set.webp" fetchPriority="high" />
+          <div className="entry-caption">
+            <span>Behind the scenes</span>
+            <strong>The Next Generation</strong>
+          </div>
+        </aside>
+        <div className="entry-side">
+          {action || state === "signed-out" ? (
+            <StaffAuth
+              key={action ?? "sign-in"}
+              action={action ?? "sign-in"}
+              onAuthenticated={async () => {
+                const session = await refresh();
+                if (action && session)
+                  navigate(
+                    session.onboardingRequired
+                      ? "/admin/welcome"
+                      : (firstWorkspace(session.permissions ?? []) ??
+                          "/admin/dashboard"),
+                    { replace: true },
+                  );
+              }}
+            />
+          ) : (
+            <section
+              className="entry-state staff-session-state"
+              aria-busy={state === "checking"}
+            >
+              <h1>
+                {state === "checking"
+                  ? "Checking your staff session"
+                  : "We couldn’t verify your session"}
+              </h1>
+              <p role={state === "checking" ? "status" : "alert"}>
+                {state === "checking"
+                  ? "Your workspace will open after secure access is confirmed."
+                  : "Check your connection and try again. Your workspace stays closed until access is verified."}
+              </p>
+              {state === "checking" ? (
+                <div aria-hidden="true" className="staff-session-skeleton">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              ) : (
+                <button
+                  className="btn btn-primary"
+                  onClick={() => {
+                    setState("checking");
+                    void refresh();
+                  }}
+                >
+                  Try again
+                </button>
+              )}
+            </section>
+          )}
+          <footer>© {new Date().getFullYear()} Mining Gold TV</footer>
+        </div>
       </main>
     );
   return (
