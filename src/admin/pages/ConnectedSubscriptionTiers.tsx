@@ -1,3 +1,4 @@
+import SubscriptionRefunds from "../components/SubscriptionRefunds";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { useDirtyGuard, Link } from "../router";
@@ -76,7 +77,7 @@ export default function ConnectedSubscriptionTiers() {
   });
   return (
     <div
-      className="page-pad people-workspace av-workspace pt-workspace"
+      className="page-pad people-workspace av-workspace pt-workspace subscription-workspace"
       aria-busy={busy}
     >
       <header className="people-intro">
@@ -208,6 +209,7 @@ export default function ConnectedSubscriptionTiers() {
               {plan.upcoming.changes.map((line: string) => <p key={line}>{line}</p>)}
             </section>
           ))}
+          {session?.permissions.includes("subscriptions.refunds.manage") && session.permissions.includes("subscriptions.read") && <SubscriptionRefunds />}
           <div className="pt-form-grid">
             <section className="av-panel">
               <h3>
