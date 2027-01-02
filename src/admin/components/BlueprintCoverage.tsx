@@ -30,7 +30,7 @@ const coverage: Record<string, [string, string]> = {
   ],
   events: [
     "Ticket options control capacity. Verified purchases issue individual admission codes with a single check-in per ticket.",
-    "Set prices, allocations and sales dates. Agree on fees, organiser settlements and cancellations. Admission alone grants no streaming or replay access.",
+    "Use Money & timing to link the organiser agreement and preview the event policy. Scheduling preserves existing orders and agreements. Sales, refunds and payouts stay separate. Admission grants no streaming or replay access.",
   ],
   commerce: [
     "Product settings control prices and inventory. Verified orders control fulfilment and private downloads.",

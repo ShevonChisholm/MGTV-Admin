@@ -129,6 +129,39 @@ export default function EventTicketing({
           <MediaIcon name="check" size={18} /> {result}
         </p>
       )}
+      {manage && data?.policy && (
+        <div className="ev-notice">
+          <MediaIcon name="calendar" size={20} />
+          <div>
+            <strong>
+              Ticket policy · Revision {data.policy.version} ·{" "}
+              {data.policy.status}
+            </strong>
+            <p>
+              {data.policy.capacity} places · {data.policy.earlyPlaces} Early
+              Bird · {data.policy.regularPlaces} General ·{" "}
+              {data.policy.vipPlaces} VIP · Gold presale limit{" "}
+              {data.policy.goldLimit}
+            </p>
+            <p>
+              Effective{" "}
+              {new Date(data.policy.effectiveAt).toLocaleString("en-JM", {
+                timeZone: "America/Jamaica",
+              })}{" "}
+              Jamaica time. Sales remain closed during policy preview.
+            </p>
+            {data.policy.upcoming && (
+              <p>
+                Next revision {data.policy.upcoming.version} ·{" "}
+                {new Date(data.policy.upcoming.effectiveAt).toLocaleString(
+                  "en-JM",
+                  { timeZone: "America/Jamaica" },
+                )}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
       {manage && data && (
         <div className="ev-ticket-stats">
           <div>
@@ -221,7 +254,7 @@ export default function EventTicketing({
                     <input
                       type="checkbox"
                       checked={enabled}
-                      disabled={busy || !commerceRead}
+                      disabled={busy || !commerceRead || !!data.policy}
                       onChange={(e) => setEnabled(e.target.checked)}
                     />{" "}
                     Enable MGTV ticket sales

@@ -18,6 +18,17 @@ const ads = {
   none: "No campaign ads",
 };
 const names: Record<string, string> = {
+  regularMinor: "General admission",
+  earlyMinor: "Early Bird",
+  earlyPlaces: "Early Bird places",
+  earlyPercent: "Early Bird allocation",
+  vipPercent: "VIP allocation",
+  vipBenefits: "VIP benefits",
+  vipMinor: "VIP price",
+  vipPlaces: "VIP places",
+  custom: "Custom categories",
+  goldLimit: "Gold presale places",
+  agreementId: "Agreement reference",
   priceMinor: "Price",
   maxProfiles: "Profiles",
   streamLimit: "Simultaneous streams",
@@ -29,15 +40,31 @@ const names: Record<string, string> = {
   revenueBasis: "Revenue basis",
 };
 const destinations = {
+  event: "Event policy",
   plan: "Monthly plan",
   option: "Retail price",
   offering: "New agreements",
 };
 type Value = number | string | boolean | null;
-const format = (key: string, value: Value) => {
+const format = (key: string, value: Value): string => {
+  if (Array.isArray(value))
+    return (
+      value
+        .map(
+          (c) =>
+            c.label +
+            " × " +
+            c.places +
+            " · " +
+            format("priceMinor", c.priceMinor),
+        )
+        .join(", ") || "None"
+    );
   if (value == null || value === "") return "Unset";
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (key === "priceMinor")
+  if (key.endsWith("At") && typeof value === "string") return jamaica(value);
+  if (key.endsWith("Percent")) return value + "%";
+  if (key.endsWith("Minor"))
     return (
       "JMD " +
       (Number(value) / 100).toLocaleString("en-JM", {
@@ -215,15 +242,29 @@ function Comparison({ target }: { target: Target }) {
         </tr>
       </thead>
       <tbody>
-        {Object.entries(target.settings).map(([k, v]) => (
-          <tr key={k}>
-            <th scope="row">{names[k]}</th>
-            <td>{format(k, target.before[k])}</td>
-            <td className={target.before[k] !== v ? "mn-different" : ""}>
-              {format(k, v)}
-            </td>
-          </tr>
-        ))}
+        {Object.entries(target.settings)
+          .filter(([key]) => key !== "agreementId")
+          .map(([k, v]) => (
+            <tr key={k}>
+              <th scope="row">
+                {names[k] ??
+                  k
+                    .replace(/Minor$/, "")
+                    .replace(/([A-Z])/g, " $1")
+                    .replace(/^./, (s) => s.toUpperCase())}
+              </th>
+              <td>{format(k, target.before[k])}</td>
+              <td
+                className={
+                  format(k, target.before[k]) !== format(k, v)
+                    ? "mn-different"
+                    : ""
+                }
+              >
+                {format(k, v)}
+              </td>
+            </tr>
+          ))}
       </tbody>
     </table>
   );
@@ -383,7 +424,9 @@ export default function BlueprintActivation({
               No compatible destination is available with your permissions.{" "}
               {area === "subscriptions"
                 ? "Choose a tier in Money & timing and enter a monthly JMD subscription price for launch."
-                : "Use a launch offer in JMD with a one-time price or share and a compatible published product or offering."}
+                : area === "events"
+                  ? "For variable ticket prices, link a current event and accepted organiser agreement under Money & timing. The agreement must cover the event and match the share. Keep sales paused."
+                  : "Use a launch offer in JMD with a one-time price or share and a compatible published product or offering."}
             </p>
           ) : (
             <>
@@ -427,11 +470,13 @@ export default function BlueprintActivation({
                   ) : (
                     <>
                       <p>
-                        {target.kind === "plan"
-                          ? "Allow 30 full days for in-app notice. The new terms apply to future purchases and renewals."
-                          : target.kind === "option"
-                            ? "This sets the price for new orders. Future price changes for this option will require a reviewed revision."
-                            : "Only new agreements using this published template version receive these terms. No money moves automatically."}
+                        {target.kind === "event"
+                          ? "Schedule the approved event policy before sales close. Existing purchases and agreements stay unchanged. This action keeps checkout closed."
+                          : target.kind === "plan"
+                            ? "Allow 30 full days for in-app notice. The new terms apply to future purchases and renewals."
+                            : target.kind === "option"
+                              ? "This sets the price for new orders. Future price changes for this option will require a reviewed revision."
+                              : "Only new agreements using this published template version receive these terms. No money moves automatically."}
                       </p>
                       {target.linked === false && (
                         <p>

@@ -1,5 +1,9 @@
-import BlueprintActivation, { PlanEditor, type PlanTerms } from "../components/BlueprintActivation";
+import BlueprintActivation, {
+  PlanEditor,
+  type PlanTerms,
+} from "../components/BlueprintActivation";
 import BlueprintCoverage from "../components/BlueprintCoverage";
+import EventPolicyEditor, { type EventPolicy } from "../components/EventPolicy";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { Link, useRouter, useDirtyGuard } from "../router";
@@ -20,6 +24,7 @@ type Area = {
   reviewed: number;
 };
 type Terms = {
+  eventPolicy?: EventPolicy;
   plan?: PlanTerms;
   name: string;
   launchScope: string;
@@ -125,7 +130,9 @@ const display = (value: string, options: Record<string, string>) =>
   options[value] ?? value;
 const amount = (body: Terms) =>
   body.priceMinor === null
-    ? "Price to be decided"
+    ? body.eventPolicy
+      ? "Per ticket category"
+      : "Price to be decided"
     : new Intl.NumberFormat("en-JM", {
         style: "currency",
         currency: body.currency,
@@ -170,6 +177,10 @@ function SelectField({
 export default function Monetization() {
   const { route, navigate } = useRouter();
   const permissions = useStaffPermissions() ?? [];
+  const canPlanEvents =
+    permissions.includes("ticketing.manage") &&
+    permissions.includes("events.read");
+  const [eventChecks, setEventChecks] = useState<string[]>([]);
   const canManage = permissions.includes("partnerships.manage"),
     canReview = permissions.includes("partnerships.approve");
   const areaId = route.parts[0],
@@ -211,6 +222,7 @@ export default function Monetization() {
     setNotice("");
     setRecord(null);
     setTerms(null);
+    setEventChecks([]);
     setReason("");
     setStep(0);
     setHistoryVersion("");
@@ -280,6 +292,7 @@ export default function Monetization() {
       initial.current = JSON.stringify(result.body);
       dirtyRef.current = false;
       setTerms(result.body);
+      setEventChecks([]);
       setRecord(result);
       setReason("");
       createKey.current = null;
@@ -313,11 +326,18 @@ export default function Monetization() {
       const result = await api(
         root + "/offers/" + record.id + "/review",
         "POST",
-        { status: next, reason: reviewReason },
+        {
+          status: next,
+          reason: reviewReason,
+          ...(record.body.eventPolicy && next === "reviewed"
+            ? { eventChecks }
+            : {}),
+        },
         record.version,
       );
       if (scopeRef.current !== requested) return;
       setReviewReason("");
+      setEventChecks([]);
       setRecord(result);
       const detail = await api(root + "/offers/" + record.id);
       if (scopeRef.current !== requested) return;
@@ -367,7 +387,13 @@ export default function Monetization() {
           </h2>
           <p>
             {area?.description ??
-              (loading ? "Loading saved offers…" : "Offers saved in " + areas.filter(a => a.total > 0).length + " of " + areas.length + " areas. Open an area to see which rules MGTV applies and what staff handle.")}
+              (loading
+                ? "Loading saved offers…"
+                : "Offers saved in " +
+                  areas.filter((a) => a.total > 0).length +
+                  " of " +
+                  areas.length +
+                  " areas. Open an area to see which rules MGTV applies and what staff handle.")}
           </p>
         </div>
         <div className="mn-header-links">
@@ -428,7 +454,8 @@ export default function Monetization() {
             <MediaIcon name="review" />
             <p>
               Review the terms, then choose a destination and activation date.
-              Only the settings you confirm will change. Existing purchases and agreements keep their terms.
+              Only the settings you confirm will change. Existing purchases and
+              agreements keep their terms.
             </p>
           </div>
           <section className="mn-areas" aria-label="Monetization areas">
@@ -442,7 +469,11 @@ export default function Monetization() {
                 <footer>
                   <span>
                     {a.total
-                      ? a.total + (a.total === 1 ? " offer" : " offers") + " · " + a.reviewed + " reviewed"
+                      ? a.total +
+                        (a.total === 1 ? " offer" : " offers") +
+                        " · " +
+                        a.reviewed +
+                        " reviewed"
                       : "Ready to define"}
                   </span>
                   <MediaIcon name="arrow" size={17} />
@@ -527,7 +558,10 @@ export default function Monetization() {
               </p>
             </div>
           )}
-          <BlueprintCoverage area={area.id} readPlans={permissions.includes("subscriptions.read")} />
+          <BlueprintCoverage
+            area={area.id}
+            readPlans={permissions.includes("subscriptions.read")}
+          />
           {permissions.includes(area.permission) && (
             <Link className="btn mn-operational-link" to={area.path}>
               Open {area.name} management
@@ -668,8 +702,11 @@ export default function Monetization() {
                       change={(currency) => change({ currency })}
                     />
                     <label className="mn-field">
-                      Price · leave blank if undecided
+                      {shown.eventPolicy
+                        ? "Price set per category below"
+                        : "Price · leave blank if undecided"}
                       <input
+                        disabled={!!shown.eventPolicy}
                         className="input"
                         type="number"
                         min="0"
@@ -748,8 +785,43 @@ export default function Monetization() {
                     </label>
                   </div>
                   {area.id === "subscriptions" && (
-                    <PlanEditor plan={shown.plan} change={plan => change({ plan })} />
+                    <PlanEditor
+                      plan={shown.plan}
+                      change={(plan) => change({ plan })}
+                    />
                   )}
+                  {area.id === "events" &&
+                    canPlanEvents &&
+                    (shown.eventPolicy ||
+                      (!history &&
+                        canManage &&
+                        shown.priceMinor === null &&
+                        ["undecided", "revenue_share"].includes(
+                          shown.commercialModel,
+                        ))) && (
+                      <EventPolicyEditor
+                        policy={shown.eventPolicy}
+                        share={shown.partnerShareBps}
+                        tax={shown.taxTreatment}
+                        change={(eventPolicy) =>
+                          change({
+                            eventPolicy,
+                            ...(!shown.eventPolicy
+                              ? {
+                                  commercialModel: "revenue_share",
+                                  cadence: "once",
+                                  currency: "JMD",
+                                  partnerShareBps:
+                                    shown.partnerShareBps ?? 9000,
+                                  shareBasis:
+                                    shown.shareBasis ||
+                                    "Eligible ticket revenue after refunds, excluding optional promotion.",
+                                }
+                              : {}),
+                          })
+                        }
+                      />
+                    )}
                 </>
               )}
               {step === 2 && (
@@ -831,18 +903,46 @@ export default function Monetization() {
                     </p>
                   </div>
                 </div>
-                {record && !history && (
-                  <BlueprintActivation key={record.id + ":" + record.version}
-                    id={record.id} version={record.version} reviewed={record.status === "reviewed"}
-                    disabled={busy || dirty || !!reviewReason} area={area.id} />
+                {shown.eventPolicy && canPlanEvents && (
+                  <EventPolicyEditor
+                    review
+                    policy={shown.eventPolicy}
+                    share={shown.partnerShareBps}
+                    tax={shown.taxTreatment}
+                    canSign={
+                      !!record &&
+                      !history &&
+                      canReview &&
+                      record.status === "draft"
+                    }
+                    disabled={busy || dirty}
+                    checks={eventChecks}
+                    onChecks={setEventChecks}
+                  />
                 )}
-                <BlueprintCoverage area={area.id} proposal={shown} readPlans={permissions.includes("subscriptions.read")} />
+                {record && !history && (
+                  <BlueprintActivation
+                    key={record.id + ":" + record.version}
+                    id={record.id}
+                    version={record.version}
+                    reviewed={record.status === "reviewed"}
+                    disabled={busy || dirty || !!reviewReason}
+                    area={area.id}
+                  />
+                )}
+                <BlueprintCoverage
+                  area={area.id}
+                  proposal={shown}
+                  readPlans={permissions.includes("subscriptions.read")}
+                />
                 <div className="mn-notice">
                   <MediaIcon name="link" />
                   <div>
                     <h4>Where these rules take effect</h4>
                     <p>
-                      Schedule structured changes above. Staff still handle written obligations, rights, partner payments and settlements separately.
+                      Schedule structured changes above. Staff still handle
+                      written obligations, rights, partner payments and
+                      settlements separately.
                     </p>
                     <div className="mn-header-links">
                       {permissions.includes(area.permission) && (
@@ -892,7 +992,8 @@ export default function Monetization() {
                         </h4>
                         <p>
                           Complete all core answers and resolve open decisions
-                          before review. A review leaves existing schedules in place.
+                          before review. A review leaves existing schedules in
+                          place.
                         </p>
                         <label className="mn-field">
                           Review reason
@@ -907,7 +1008,12 @@ export default function Monetization() {
                         <button
                           className="btn"
                           disabled={
-                            busy || dirty || reviewReason.trim().length < 5
+                            busy ||
+                            dirty ||
+                            reviewReason.trim().length < 5 ||
+                            (!!shown.eventPolicy &&
+                              record.status === "draft" &&
+                              eventChecks.length !== 6)
                           }
                           onClick={() => void review()}
                         >
