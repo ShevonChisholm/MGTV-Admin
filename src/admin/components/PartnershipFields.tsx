@@ -174,23 +174,37 @@ export default function PartnershipFields({
               value={body.offeringId ?? ""}
               onChange={(id, item) => {
                 if (id && item?.status !== "published") return;
+                const defaults = item?.blueprintDefaults;
+                const terms = defaults?.settings;
+                const lines = terms?.mode === "partner_pays" ? item.body.lines.map((line: object) => ({
+                  ...line, unitAmountMinor: terms.priceMinor,
+                  overrideReason: "Reviewed Blueprint revision " + defaults.version,
+                })) : item?.body.lines;
                 change({
                   offeringId: id || null,
-                  ...(item ? { lines: item.body.lines } : {}),
+                  blueprintActivationId: defaults?.id ?? null,
+                  ...(lines ? { lines } : {}),
+                  ...(terms ? {
+                    mode: terms.mode, partnerShareBps: terms.partnerShareBps ?? null,
+                    revenueBasis: terms.revenueBasis ?? "", licenseFeeMinor: null,
+                  } : body.blueprintActivationId ? {
+                    mode: "partner_pays", partnerShareBps: null, revenueBasis: "",
+                  } : {}),
                 });
               }}
             />
             <button
               type="button"
               className="btn"
-              onClick={() => change({ offeringId: null })}
+              onClick={() => change({ offeringId: null, blueprintActivationId: null })}
             >
               Use bespoke terms
             </button>
             <p className="av-callout">
               <MediaIcon name="review" />
-              An offering pre-fills services. Review quantities, prices and
-              obligations for this agreement.
+              {body.blueprintActivationId
+                ? "This offering uses reviewed Blueprint terms. Choose bespoke terms to negotiate a different fee or share."
+                : "An offering pre-fills services. Review quantities, prices and obligations for this agreement."}
             </p>
           </>
         ) : (

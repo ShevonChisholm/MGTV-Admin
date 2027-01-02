@@ -1,3 +1,4 @@
+import BlueprintActivation, { PlanEditor, type PlanTerms } from "../components/BlueprintActivation";
 import BlueprintCoverage from "../components/BlueprintCoverage";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
@@ -19,6 +20,7 @@ type Area = {
   reviewed: number;
 };
 type Terms = {
+  plan?: PlanTerms;
   name: string;
   launchScope: string;
   commercialModel: string;
@@ -322,7 +324,7 @@ export default function Monetization() {
       setRecord(detail);
       setNotice(
         next === "reviewed"
-          ? "Review recorded. Use the linked editors to apply the agreed terms."
+          ? "Review recorded. Compare eligible settings and choose when they take effect."
           : "Offer returned to draft.",
       );
     } catch (e) {
@@ -425,10 +427,8 @@ export default function Monetization() {
           <div className="mn-notice">
             <MediaIcon name="review" />
             <p>
-              Build the rules here, then configure them in the linked
-              operational editors. A reviewed blueprint records an agreed
-              decision. Payment, access and delivery follow each module’s
-              settings.
+              Review the terms, then choose a destination and activation date.
+              Only the settings you confirm will change. Existing purchases and agreements keep their terms.
             </p>
           </div>
           <section className="mn-areas" aria-label="Monetization areas">
@@ -586,7 +586,7 @@ export default function Monetization() {
                 <MediaIcon name="archive" />
                 <p>
                   Revision {history.version} · {date(history.created_at)}.
-                  Select Current draft to continue editing.
+                  Select Current revision to continue editing.
                 </p>
               </div>
             )}
@@ -747,6 +747,9 @@ export default function Monetization() {
                       />
                     </label>
                   </div>
+                  {area.id === "subscriptions" && (
+                    <PlanEditor plan={shown.plan} change={plan => change({ plan })} />
+                  )}
                 </>
               )}
               {step === 2 && (
@@ -828,13 +831,18 @@ export default function Monetization() {
                     </p>
                   </div>
                 </div>
+                {record && !history && (
+                  <BlueprintActivation key={record.id + ":" + record.version}
+                    id={record.id} version={record.version} reviewed={record.status === "reviewed"}
+                    disabled={busy || dirty || !!reviewReason} area={area.id} />
+                )}
                 <BlueprintCoverage area={area.id} proposal={shown} readPlans={permissions.includes("subscriptions.read")} />
                 <div className="mn-notice">
                   <MediaIcon name="link" />
                   <div>
                     <h4>Where these rules take effect</h4>
                     <p>
-                      Review records the agreed terms. Use the linked editors to change settings. Partner payments and settlements still require separate handling.
+                      Schedule structured changes above. Staff still handle written obligations, rights, partner payments and settlements separately.
                     </p>
                     <div className="mn-header-links">
                       {permissions.includes(area.permission) && (
@@ -857,7 +865,7 @@ export default function Monetization() {
                       label="Revision history"
                       value={historyVersion}
                       options={{
-                        "": "Current draft",
+                        "": "Current revision",
                         ...Object.fromEntries(
                           (record.history ?? []).map((r) => [
                             String(r.version),
@@ -884,8 +892,7 @@ export default function Monetization() {
                         </h4>
                         <p>
                           Complete all core answers and resolve open decisions
-                          before review. Operational settings are configured
-                          separately.
+                          before review. A review leaves existing schedules in place.
                         </p>
                         <label className="mn-field">
                           Review reason

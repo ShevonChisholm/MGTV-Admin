@@ -1,0 +1,113 @@
+.mn-activation {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(130deg, #c9a84c0e, transparent 65%), var(--card);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.mn-activation p,
+.mn-activity small {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.55;
+}
+.mn-activation h4,
+.mn-activation-heading,
+.mn-confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.mn-activation-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.mn-activation h4 svg,
+.mn-compare .mn-different,
+.mn-activity b {
+  color: var(--accent);
+}
+.mn-activation input[type="datetime-local"] {
+  color-scheme: dark;
+}
+.mn-activation .btn {
+  justify-self: start;
+}
+.mn-activation .mn-field,
+.mn-activation .input {
+  min-width: 0;
+  max-width: 100%;
+}
+.mn-activation .input {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.mn-activation-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+}
+.mn-compare {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.mn-compare th,
+.mn-compare td {
+  text-align: left;
+  padding: 10px 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.mn-compare thead th {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.mn-compare tbody th,
+.mn-compare .mn-different {
+  font-weight: 600;
+}
+.mn-confirm {
+  font-size: 13px;
+  cursor: pointer;
+}
+.mn-confirm input {
+  height: 18px;
+  width: 18px;
+  flex: none;
+  accent-color: var(--accent);
+}
+.mn-activity {
+  max-height: 320px;
+  overflow: auto;
+}
+.mn-activity details {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.mn-activity summary {
+  cursor: pointer;
+}
+.mn-activity b {
+  text-transform: capitalize;
+}
+.mn-activity small {
+  display: block;
+  margin-top: 4px;
+}
+.mn-activity p {
+  margin-top: 10px;
+}
+.mn-activation p[role="alert"] {
+  color: var(--danger, #ce664b);
+}

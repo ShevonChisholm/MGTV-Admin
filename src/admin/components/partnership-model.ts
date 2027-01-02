@@ -127,6 +127,7 @@ export function emptyPartnership(kind: string): any {
     name: "",
     partnerId: "",
     offeringId: null,
+    blueprintActivationId: null,
     mode: "partner_pays",
     startsAt: null,
     endsAt: null,

@@ -26,7 +26,7 @@ const coverage: Record<string, [string, string]> = {
   ],
   subscriptions: [
     "Plan settings determine benefits, stream limits and renewal prices. Verified payments preserve purchased terms. Reminders and expiry follow the paid period.",
-    "Schedule changes in Subscriptions. Review refunds against the original transaction. Provider confirmation controls changes to paid access.",
+    "Schedule changes here or in Subscriptions. Review refunds against the original transaction. Provider confirmation controls changes to paid access.",
   ],
   events: [
     "Ticket options control capacity. Verified purchases issue individual admission codes with a single check-in per ticket.",
