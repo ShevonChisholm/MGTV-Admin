@@ -233,3 +233,13 @@ test("navigation search only finds permitted links and collapse clears its filte
   assert.equal(nodes(tree).filter((n) => n.type === "Link").length, 2);
   h.dispose();
 });
+
+test("the Blueprint requires partnership read access, including nested offer links", async () => {
+  assert.equal(destinationFor("monetization", ["partnerships.read"]), "/admin/monetization");
+  for (const grant of ["Admin", "subscriptions.read", "partnerships.manage", "partnerships.approve"]) {
+    assert.equal(canOpenWorkspace("monetization", ["subscriptions","offer"], [grant]), false);
+  }
+  const h = await sidebar(["partnerships.read"]);
+  assert.ok(nodes(h.render()).some(n => n.type === "Link" && n.props.to === "/admin/monetization"));
+  h.dispose();
+});

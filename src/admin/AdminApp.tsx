@@ -1,3 +1,4 @@
+import Monetization from "./pages/Monetization";
 import { canOpenWorkspace, firstWorkspace } from "./api/navigation-access";
 import { useStaffPermissions } from "./api/staff-session-context";
 import PartnershipLinks from "./components/PartnershipLinks";
@@ -54,6 +55,12 @@ interface PageMeta {
 }
 
 const pages: Record<string, PageMeta> = {
+  monetization: {
+    breadcrumb: ["Portal", "Partners & Events", "Monetization Blueprint"],
+    title: "Monetization Blueprint",
+    description: "Define offers, review terms and check how the rules apply.",
+    component: <Monetization />,
+  },
   partnerships: {
     breadcrumb: ["Portal", "Partners & Events", "Partnerships"],
     title: "Partnerships",
@@ -240,6 +247,7 @@ const pages: Record<string, PageMeta> = {
 };
 
 const WIRED = new Set([
+  "monetization",
   "partnerships",
   "podcasts",
   "careers",

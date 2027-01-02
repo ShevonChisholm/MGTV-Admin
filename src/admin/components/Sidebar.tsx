@@ -238,6 +238,16 @@ const groups = [
     label: "Partners & Events",
     items: [
       {
+        id: "monetization",
+        label: "Monetization Blueprint",
+        badge: null,
+        icon: (
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 3h12l4 4v14H4zM15 3v5h5M8 16v-3m4 3V9m4 7v-5" />
+          </svg>
+        ),
+      },
+      {
         id: "partnerships",
         label: "Partnerships",
         badge: null,
