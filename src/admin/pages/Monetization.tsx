@@ -361,11 +361,11 @@ export default function Monetization() {
         <div>
           <p className="people-eyebrow">MGTV · commercial planning</p>
           <h2 ref={heading} tabIndex={-1}>
-            {area?.name ?? "Monetization Blueprint"}
+            {area?.name ?? "Commercial overview"}
           </h2>
           <p>
             {area?.description ??
-              "Shape every offer around a clear benefit, a fair return and rules the team can follow."}
+              (loading ? "Loading saved offers…" : "Offers saved in " + areas.filter(a => a.total > 0).length + " of " + areas.length + " areas. Open an area to see which rules MGTV applies and what staff handle.")}
           </p>
         </div>
         <div className="mn-header-links">
@@ -442,7 +442,7 @@ export default function Monetization() {
                 <footer>
                   <span>
                     {a.total
-                      ? a.total + " offers · " + a.reviewed + " reviewed"
+                      ? a.total + (a.total === 1 ? " offer" : " offers") + " · " + a.reviewed + " reviewed"
                       : "Ready to define"}
                   </span>
                   <MediaIcon name="arrow" size={17} />
