@@ -1,0 +1,53 @@
+.ev-stock {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ev-stock .ev-list-head h3 {
+  margin: 0;
+}
+.ev-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 10px;
+}
+.ev-counts > div {
+  display: grid;
+  gap: 3px;
+  padding: 14px;
+  background: #ffffff06;
+  border-radius: 12px;
+}
+.ev-counts strong {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.ev-counts > div:first-child strong {
+  color: #e6bf57;
+}
+.ev-stock-line > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ev-stock-line span,
+.ev-counts span {
+  color: #b6b8c2;
+  font-size: 0.84rem;
+}
+.ev-stock-line progress {
+  width: 100%;
+  height: 6px;
+  accent-color: #dabb5a;
+}
+.ev-stock-form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ev-stock-form .input {
+  width: 100%;
+  min-width: 0;
+}

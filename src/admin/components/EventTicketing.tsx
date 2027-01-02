@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import { TextField } from "../ui";
 import { Link, useDirtyGuard } from "../router";
 import LoadingState from "./LoadingState";
+import AdmissionDesk from "./AdmissionDesk";
 import MediaIcon from "./MediaIcon";
 import { eventTime, EventState } from "./EventsVisual";
 
@@ -148,7 +149,12 @@ export default function EventTicketing({
               {new Date(data.policy.effectiveAt).toLocaleString("en-JM", {
                 timeZone: "America/Jamaica",
               })}{" "}
-              Jamaica time. Sales remain closed during policy preview.
+              Jamaica time.{" "}
+              {!data.checkoutConfigured
+                ? "Checkout is disabled."
+                : data.enabled
+                  ? "Sales follow the approved window."
+                  : "Sales are paused."}
             </p>
             {data.policy.upcoming && (
               <p>
@@ -187,6 +193,14 @@ export default function EventTicketing({
           </div>
         </div>
       )}
+      {manage && data && (data.inventory || data.summary?.issued > 0) && (
+        <AdmissionDesk
+          key={id}
+          id={id}
+          data={data}
+          reload={() => setRevision((n) => n + 1)}
+        />
+      )}
       {settingsDirty && (
         <p className="ev-notice" role="status">
           Unsaved ticketing settings. The summary shows the saved sales setting.
@@ -207,9 +221,9 @@ export default function EventTicketing({
               data && (
                 <>
                   <p className="ev-muted">
-                    General admission through a dedicated Commerce experience
-                    product. Each dated option is a ticket type with its own
-                    price and capacity. Dates must match the published event.
+                    {data.policy
+                      ? "Prepare categories from the active Blueprint revision. The admission desk shows the shared capacity across all ticket types."
+                      : "Choose a dedicated Commerce experience. Ticket dates must match the published event."}
                   </p>
                   {lookupError && (
                     <p role="alert" className="ev-notice">
@@ -227,7 +241,12 @@ export default function EventTicketing({
                     Admission product
                     <select
                       className="input"
-                      disabled={busy || !!data.product_id || !commerceRead}
+                      disabled={
+                        busy ||
+                        !!data.product_id ||
+                        !!data.policy ||
+                        !commerceRead
+                      }
                       value={product}
                       onChange={(e) => setProduct(e.target.value)}
                     >
@@ -254,7 +273,14 @@ export default function EventTicketing({
                     <input
                       type="checkbox"
                       checked={enabled}
-                      disabled={busy || !commerceRead || !!data.policy}
+                      disabled={
+                        busy ||
+                        !commerceRead ||
+                        (!!data.policy &&
+                          !data.enabled &&
+                          (!data.checkoutConfigured ||
+                            !data.inventory?.prepared))
+                      }
                       onChange={(e) => setEnabled(e.target.checked)}
                     />{" "}
                     Enable MGTV ticket sales
@@ -393,7 +419,7 @@ export default function EventTicketing({
           </section>
         )}
       </div>
-      {manage && commerceRead && product && (
+      {manage && commerceRead && product && !data?.policy && (
         <section className="ev-panel" style={{ marginTop: 20 }}>
           <div className="ev-list-head">
             <h3>
